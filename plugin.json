@@ -13,8 +13,8 @@
   "permissions": ["network", "location"],
   "network": ["*"],
   "network_reason": {
-    "zh": "默认向 Open-Meteo 查询城市坐标、实时天气、一周预报与空气质量（免费无需密钥）；点击“使用当前位置”时向 BigDataCloud 反查坐标对应的城市名；若你在设置里填写了自定义天气 API 地址，插件会改为访问你填写的域名。",
-    "en": "By default queries Open-Meteo for city lookup, current conditions, 7-day forecast and air quality (free, no key). When you tap “Use current location”, it asks BigDataCloud to resolve the coordinates to a city name. If you set a custom weather API URL, the plugin contacts that domain instead."
+    "zh": "只访问天气接口，不上传个人信息、无需密钥。默认：用城市名向 geocoding-api.open-meteo.com 查经纬度；用经纬度向 api.open-meteo.com 取实时天气与一周预报、向 air-quality-api.open-meteo.com 取空气质量。点「使用当前位置」时，把设备经纬度发给 api.bigdatacloud.net 反查城市名。若设置里填了自定义天气 API 地址，则改为访问你填写的域名，发送的数据由该地址决定。",
+    "en": "Sends only a city name or coordinates to free weather APIs — no personal data, no key. City name → geocoding-api.open-meteo.com for coordinates; coordinates → api.open-meteo.com (current weather + 7-day forecast) and air-quality-api.open-meteo.com (air quality). 'Use current location' sends coordinates to api.bigdatacloud.net to get a city name. A custom API URL, if set, is contacted instead."
   },
   "pages": [
     {
