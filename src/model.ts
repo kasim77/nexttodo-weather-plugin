@@ -18,11 +18,14 @@ export interface Settings {
   /** Custom forecast URL template (Open-Meteo compatible JSON). Empty = built-in Open-Meteo.
    * Supports {lat} and {lon} placeholders; otherwise lat/lon are appended as query params. */
   apiUrl: string;
-  /** Folder that weather tasks go into. */
-  folderName: string;
-  /** Tag used for month-calendar marks. */
-  tagName: string;
 }
+
+/** Weather tasks live in the plugin's own folder (access "view", show ["calendar"]). The folder
+ * name is fixed and does not occupy a user folder name: per the plugin-folder docs, a folder with
+ * no `tree` only conflicts with this plugin's own hidden folders. Tasks are identified strictly by
+ * this folder's id — never by a user tag or a folder with the same name — so the plugin can never
+ * delete or rewrite the user's own "天气" tasks. */
+const PRIVATE_FOLDER_NAME = "天气";
 
 export const DEFAULT_SETTINGS: Settings = {
   cityName: "珠海",
@@ -30,8 +33,6 @@ export const DEFAULT_SETTINGS: Settings = {
   lon: 113.56778,
   sync: true,
   apiUrl: "",
-  folderName: "天气",
-  tagName: "天气",
 };
 
 const SETTINGS_KEY = "settings";
@@ -51,8 +52,6 @@ export function asSettings(raw: NonNullable<Awaited<ReturnType<typeof nt.storage
     lon: num(o.lon, DEFAULT_SETTINGS.lon),
     sync: bool(o.sync, DEFAULT_SETTINGS.sync),
     apiUrl: str(o.apiUrl, DEFAULT_SETTINGS.apiUrl).trim(),
-    folderName: str(o.folderName, DEFAULT_SETTINGS.folderName).trim() || DEFAULT_SETTINGS.folderName,
-    tagName: str(o.tagName, DEFAULT_SETTINGS.tagName).trim() || DEFAULT_SETTINGS.tagName,
   };
 }
 
@@ -364,25 +363,37 @@ async function releaseLock(token: string): Promise<void> {
   if ((await nt.storage.get(LOCK_KEY)) === token) await nt.storage.remove(LOCK_KEY);
 }
 
-/** Ensure the weather folder exists (plain folder, compatible with API 1.0).
- * The cached id is trusted only while a folder with that id still exists — the user can delete
- * the folder at any time, and a stale id makes task.create fail with "invalid folder_id". */
-export async function ensureFolder(name: string, folders?: { id: string; name: string }[]): Promise<string | undefined> {
+/** True only for a folder this plugin made its own — identified by the host-stamped
+ * `plugin` marker (`Folder.plugin.id`), never by folder name. A user folder named "天气"
+ * has no such marker and is therefore never touched. */
+function isOwnFolder(f: { id: string; plugin?: { id: string } }): boolean {
+  return !!f.plugin && f.plugin.id === nt.context.plugin;
+}
+
+/** Ensure the plugin's own private folder exists. `access: "view"` makes it read-only to the user
+ * and `show: ["calendar"]` puts its tasks on the calendar only (not the folder tree / 接下来).
+ * Per the plugin-folder docs, reading/writing our own folder needs no `read`/`write` permission,
+ * and `nt.data()` always includes it. The cached id is trusted only while that folder still
+ * exists AND is still ours — a stale or user-replaced id must never redirect writes elsewhere. */
+export async function ensureFolder(folders?: { id: string; plugin?: { id: string } }[]): Promise<string | undefined> {
   const live = folders ?? (await nt.data()).folders;
   const cached = await nt.storage.get(FOLDER_KEY);
-  if (typeof cached === "string" && live.some((f) => f.id === cached)) return cached;
+  if (typeof cached === "string" && live.some((f) => f.id === cached && isOwnFolder(f))) return cached;
   if (folderInFlight) return folderInFlight;
   folderInFlight = (async () => {
     try {
       // Re-read inside the lock: another frame may have recreated it in the meantime.
       const fresh = (await nt.data()).folders;
-      const found = fresh.find((f) => f.name === name);
+      const found = fresh.find(isOwnFolder);
       if (found) {
         await nt.storage.set(FOLDER_KEY, found.id);
         return found.id;
       }
       const id = nt.id();
-      await nt.apply([{ op: "folder.create", id, name } satisfies PluginOp]);
+      await nt.apply([{
+        op: "folder.create", id, name: PRIVATE_FOLDER_NAME,
+        access: "view", show: ["calendar"],
+      } satisfies PluginOp]);
       await nt.storage.set(FOLDER_KEY, id);
       return id;
     } catch (error) {
@@ -419,11 +430,11 @@ function descriptionFor(d: DayWeather, city: string): string {
  */
 const TOP_SORT_KEY = "A000000000000000000000000001";
 
-/** Tasks this plugin owns are marked with its tag and folder. Recognise them from live data, not
- * from the id ledger alone: concurrent frames can lose ledger writes and leave orphan tasks. */
-function isWeatherTask(t: Task, tag: string, folderId: string | undefined): boolean {
-  const tags = Array.isArray(t.tags) ? t.tags as string[] : [];
-  if (tag && tags.includes(tag)) return true;
+/** A task belongs to the plugin only if it is inside our own private folder. No tag, no folder
+ * name: the user's own tasks — even ones tagged "天气" or in a folder named "天气" — are never
+ * matched. Recognise from live folder membership, not the id ledger alone, so an orphan left by a
+ * lost ledger is still found (within our folder). */
+function isWeatherTask(t: Task, folderId: string | undefined): boolean {
   return !!folderId && t.folder_id === folderId;
 }
 
@@ -437,15 +448,15 @@ export async function syncCalendar(bundle: WeatherBundle, s: Settings): Promise<
   const token = await acquireLock();
   if (!token) return;
   try {
-    await reconcile(bundle, s);
+    await reconcile(bundle);
   } finally {
     await releaseLock(token);
   }
 }
 
-async function reconcile(bundle: WeatherBundle, s: Settings): Promise<void> {
+async function reconcile(bundle: WeatherBundle): Promise<void> {
   const { tasks, folders } = await nt.data();
-  const folderId = await ensureFolder(s.folderName, folders);
+  const folderId = await ensureFolder(folders);
 
   // Target dates come from the forecast's own first day (today), independent of the ledger.
   const allDates = bundle.days.map((d) => d.date).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
@@ -455,7 +466,7 @@ async function reconcile(bundle: WeatherBundle, s: Settings): Promise<void> {
   // Group every live weather task by due date, so orphans/absent-ledger tasks are still seen.
   const byDate = new Map<string, Task[]>();
   for (const t of tasks) {
-    if (!isWeatherTask(t, s.tagName, folderId)) continue;
+    if (!isWeatherTask(t, folderId)) continue;
     const date = t.due?.date;
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
     const list = byDate.get(date);
@@ -490,10 +501,11 @@ async function reconcile(bundle: WeatherBundle, s: Settings): Promise<void> {
       } satisfies PluginOp);
     } else {
       const id = nt.id();
+      // No tags: identification is purely by folder membership, so a user's "天气" tag
+      // is never created or treated as a weather task.
       ops.push({
         op: "task.create", id, title, description, due,
         sort_key: TOP_SORT_KEY,
-        tags: [s.tagName],
         ...(folderId ? { folder_id: folderId } : {}),
       } satisfies PluginOp);
       next[date] = id;
@@ -504,16 +516,21 @@ async function reconcile(bundle: WeatherBundle, s: Settings): Promise<void> {
   await nt.storage.set(TASKS_KEY, asJson(next));
 }
 
-/** Remove every weather task we created (called when "generate schedule" is switched off).
- * Scans live data by tag/folder so orphaned tasks left by a lost ledger are removed too. */
-export async function clearWeatherTasks(s: Settings): Promise<void> {
+/** Remove every task in our own private folder (called when "generate schedule" is switched off).
+ * The cached folder id is accepted only if the live folder is still ours — never a user folder —
+ * so a stale cache can never make us delete the user's tasks. */
+export async function clearWeatherTasks(): Promise<void> {
   const cached = await nt.storage.get(FOLDER_KEY);
-  const folderId = typeof cached === "string" ? cached : undefined;
-  const { tasks } = await nt.data();
+  const { tasks, folders } = await nt.data();
+  const folderId = typeof cached === "string" && folders.some((f) => f.id === cached && isOwnFolder(f))
+    ? cached
+    : undefined;
   const ops: PluginOp[] = [];
-  for (const t of tasks) {
-    if (isWeatherTask(t, s.tagName, folderId)) {
-      ops.push({ op: "task.delete", id: t.id } satisfies PluginOp);
+  if (folderId) {
+    for (const t of tasks) {
+      if (isWeatherTask(t, folderId)) {
+        ops.push({ op: "task.delete", id: t.id } satisfies PluginOp);
+      }
     }
   }
   if (ops.length) await nt.apply(ops);
