@@ -1,0 +1,201 @@
+/* Weather plugin styles.
+ * Every colour, corner, edge, elevation and blur comes from NextTodo's own theme
+ * variables, injected by the host when the plugin frame loads. Nothing is painted
+ * with a fixed value, so a plugin card looks like a host card in all four themes
+ * (default / plain / paper / glass), light and dark, with no per-theme hacks here.
+ */
+
+:root {
+  --wx-font: var(--nt-font, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --wx-radius: var(--nt-radius, 14px);
+  --wx-radius-sm: var(--nt-radius-small, 10px);
+  --wx-line: var(--nt-outline-variant, color-mix(in srgb, var(--nt-text-variant) 45%, transparent));
+  --wx-sep-inset: var(--nt-separator-inset, 16px);
+
+  /* Same surface the host paints its own rows/groups with. Using --nt-group is what
+     makes these cards match the host's "在接下来顶部显示" card exactly. */
+  --wx-card-bg: var(--nt-group, var(--nt-surface-container, var(--nt-surface)));
+  --wx-now-bg: var(--nt-primary-container, color-mix(in srgb, var(--nt-primary) 18%, var(--nt-surface)));
+
+  /* Host-defined card edge (a box-shadow value) and frosted-glass filter, verbatim. */
+  --wx-card-edge: var(--nt-card-edge, 0 1px 2px color-mix(in srgb, var(--nt-text) 7%, transparent));
+  --wx-card-backdrop: var(--nt-card-backdrop, none);
+}
+
+* { box-sizing: border-box; }
+
+.wx-root {
+  font-family: var(--wx-font);
+  color: var(--nt-text);
+  padding: 4px 2px 28px;
+  min-height: 100%;
+}
+
+/* current weather card */
+.wx-now-card {
+  border-radius: var(--wx-radius);
+  background: var(--wx-now-bg);
+  color: var(--nt-on-primary-container, var(--nt-text));
+  box-shadow: var(--wx-card-edge);
+  -webkit-backdrop-filter: var(--wx-card-backdrop);
+  backdrop-filter: var(--wx-card-backdrop);
+  padding: 18px 18px 16px; margin-bottom: 6px;
+}
+.wx-city { display: flex; align-items: center; gap: 5px; font-size: .9em; opacity: .85; }
+.wx-city > svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.wx-city-tail { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+.wx-updated { font-size: .82em; opacity: .8; white-space: nowrap; }
+/* Update-now button inside the card. Uses currentColor so it follows the card's theme colors. */
+.wx-update-btn {
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  padding: 4px 9px; border-radius: 999px; font-size: .78em; font-weight: 600;
+  color: inherit; cursor: pointer; user-select: none;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+}
+.wx-update-btn:active { background: color-mix(in srgb, currentColor 24%, transparent); }
+.wx-update-btn svg { width: 13px; height: 13px; flex: 0 0 auto; }
+.wx-update-btn.busy { opacity: .6; cursor: default; }
+.wx-update-btn.busy svg { animation: wx-spin 1s linear infinite; }
+@keyframes wx-spin { to { transform: rotate(360deg); } }
+/* Same button on the empty state (no coloured card behind it). */
+.wx-empty .wx-update-btn { margin-top: 16px; }
+.wx-now-main { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.wx-temp { font-size: 3.1em; font-weight: 700; line-height: 1; letter-spacing: -2px; }
+.wx-temp span { font-size: .62em; vertical-align: super; }
+.wx-now-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.wx-now-text { font-size: 1.05em; font-weight: 600; }
+.wx-now-sub { font-size: .82em; opacity: .82; }
+.wx-now-glyph { margin-left: auto; width: 66px; height: 66px; flex: 0 0 auto; }
+.wx-now-glyph svg { width: 100%; height: 100%; }
+.wx-now-foot {
+  display: flex; gap: 16px; flex-wrap: wrap; margin-top: 15px; padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: .78em;
+}
+.wx-now-foot b { font-weight: 600; }
+
+/* section heading */
+.wx-section-h {
+  font-size: .82em; font-weight: 600; color: var(--nt-text-variant);
+  letter-spacing: .06em; margin: 16px 2px 8px;
+}
+
+/* weekly rows */
+.wx-week {
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--wx-card-bg);
+  box-shadow: var(--wx-card-edge);
+  -webkit-backdrop-filter: var(--wx-card-backdrop);
+  backdrop-filter: var(--wx-card-backdrop);
+  border-radius: var(--wx-radius); padding: 6px;
+}
+.wx-row {
+  display: grid; grid-template-columns: 52px 34px 1fr auto; align-items: center; gap: 10px;
+  padding: 11px 10px; border-radius: var(--wx-radius-sm);
+}
+.wx-row.today { background: var(--nt-surface); }
+.wx-day { display: flex; flex-direction: column; line-height: 1.25; }
+.wx-day b { font-size: .92em; font-weight: 600; color: var(--nt-text); }
+.wx-day small { font-size: .72em; color: var(--nt-text-variant); }
+.wx-row-icon { width: 30px; height: 30px; }
+.wx-glyph { display: inline-block; width: 100%; height: 100%; }
+.wx-glyph svg { width: 100%; height: 100%; display: block; }
+.wx-desc { font-size: .85em; color: var(--nt-text); }
+.wx-desc small { display: block; font-size: .78em; color: var(--nt-text-variant); margin-top: 2px; }
+.wx-temps { font-size: .9em; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.wx-temps .hi { font-weight: 600; color: var(--nt-text); }
+.wx-temps .lo { color: var(--nt-text-variant); margin-left: 5px; }
+.wx-bar { height: 3px; border-radius: 2px; background: var(--wx-line); margin-top: 5px; width: 78px; margin-left: auto; overflow: hidden; }
+.wx-bar i { display: block; height: 100%; border-radius: 2px; }
+
+/* hint / note */
+.wx-hint, .wx-note {
+  margin-top: 14px; padding: 12px 14px; border-radius: var(--wx-radius-sm);
+  background: var(--nt-surface-container, color-mix(in srgb, var(--nt-text-variant) 8%, var(--nt-surface)));
+  font-size: .78em; line-height: 1.65; color: var(--nt-text-variant);
+}
+.wx-hint b { color: var(--nt-text); font-weight: 600; }
+.wx-note { padding: 12px 2px; background: transparent; }
+
+/* empty / loading */
+.wx-empty, .wx-loading { text-align: center; padding: 56px 16px; color: var(--nt-text-variant); }
+.wx-empty { display: flex; flex-direction: column; align-items: center; }
+.wx-empty-icon { width: 64px; height: 64px; margin: 0 auto 16px; }
+.wx-empty-glyph { width: 64px; height: 64px; }
+.wx-empty-title { font-size: 1.05em; font-weight: 600; color: var(--nt-text); margin-bottom: 6px; }
+.wx-empty-sub { font-size: .84em; line-height: 1.6; }
+.wx-loading { font-size: .9em; }
+
+/* settings */
+.wx-set-group {
+  background: var(--wx-card-bg);
+  box-shadow: var(--wx-card-edge);
+  -webkit-backdrop-filter: var(--wx-card-backdrop);
+  backdrop-filter: var(--wx-card-backdrop);
+  border-radius: var(--wx-radius); overflow: hidden;
+}
+.wx-set-row {
+  display: flex; align-items: center; gap: 12px; padding: 13px 14px; min-height: 56px;
+  border-bottom: 1px solid var(--wx-line);
+}
+.wx-set-row:last-child { border-bottom: none; }
+.wx-set-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.wx-set-main b { font-size: .92em; font-weight: 600; color: var(--nt-text); }
+.wx-set-main small { font-size: .74em; color: var(--nt-text-variant); line-height: 1.4; }
+.wx-set-val { font-size: .86em; color: var(--nt-primary); font-weight: 600; }
+
+.wx-field { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-bottom: 1px solid var(--wx-line); }
+.wx-field:last-child { border-bottom: none; }
+.wx-field label { font-size: .82em; font-weight: 600; color: var(--nt-text); }
+.wx-field input {
+  width: 100%; min-height: 44px; border: 1px solid var(--wx-line);
+  border-radius: var(--nt-radius-small, 9px);
+  padding: 10px 12px; font-size: .88em; font-family: var(--wx-font);
+  background: var(--nt-surface); color: var(--nt-text); outline: none;
+}
+.wx-field input:focus { border-color: var(--nt-primary); }
+.wx-hintline { font-size: .72em; color: var(--nt-text-variant); line-height: 1.5; }
+.wx-search-line { display: flex; gap: 8px; align-items: stretch; }
+.wx-search-line input { flex: 1; min-width: 0; }
+
+/* Native host components (<nt-button> / <nt-switch>) draw themselves from the host theme.
+   Only their outer layout is touched here; their internals live in a closed shadow root. */
+nt-button { flex: 0 0 auto; }
+.wx-search-line nt-button { align-self: stretch; }
+/* Current-location button sits inline with the city row; keep it compact. */
+nt-button.wx-locate-btn { font-size: .82em; }
+/* Two text fields side by side. */
+.wx-field-pair { display: flex; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--wx-line); }
+.wx-field-pair:last-child { border-bottom: none; }
+.wx-field-pair > .wx-field { flex: 1 1 0; min-width: 0; padding: 0; border-bottom: none; }
+
+.wx-city-list { margin-top: 4px; border: 1px solid var(--wx-line); border-radius: 9px; overflow: hidden; }
+.wx-city-item {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  border-bottom: 1px solid var(--wx-line); cursor: pointer; font-size: .84em;
+}
+.wx-city-item:last-child { border-bottom: none; }
+.wx-city-item:active { background: var(--nt-surface); }
+.wx-city-name { font-weight: 600; color: var(--nt-text); }
+.wx-city-adm { color: var(--nt-text-variant); font-size: .9em; flex: 1; min-width: 0; }
+.wx-city-id { color: var(--nt-text-variant); font-size: .8em; font-variant-numeric: tabular-nums; }
+
+nt-switch { flex: 0 0 auto; }
+
+.wx-set-disabled { opacity: .42; pointer-events: none; }
+
+.wx-primary-btn {
+  display: block; width: 100%; margin: 16px 0 0; padding: 12px; min-height: 44px;
+  border-radius: 11px; background: var(--nt-primary); color: var(--nt-on-primary, var(--nt-surface));
+  font: 600 .92em var(--wx-font); text-align: center; cursor: pointer; user-select: none;
+}
+.wx-primary-btn:active { opacity: .82; }
+
+/* toast */
+.wx-toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(8px);
+  background: var(--nt-text); color: var(--nt-surface); padding: 10px 16px; border-radius: 10px;
+  font-size: 13px; opacity: 0; pointer-events: none; transition: .18s; white-space: nowrap; z-index: 99;
+  max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+}
+.wx-toast.show { opacity: .94; transform: translateX(-50%) translateY(0); }

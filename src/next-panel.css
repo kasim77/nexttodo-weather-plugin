@@ -1,0 +1,55 @@
+/* Next-top panel: a compact weather card above the Next list.
+ * Colours come only from --nt-* variables so it follows all four host themes. */
+
+:root {
+  --wxnp-font: var(--nt-font, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --wxnp-radius: var(--nt-radius, 12px);
+  --wxnp-bg: var(--nt-primary-container, color-mix(in srgb, var(--nt-primary) 10%, var(--nt-surface)));
+  --wxnp-fg: var(--nt-on-primary-container, var(--nt-text));
+  --wxnp-border: 1px solid transparent;
+  --wxnp-shadow: none;
+  --wxnp-blur: none;
+}
+
+html.wxnp-base-plain {
+  --wxnp-bg: var(--nt-surface, transparent);
+  --wxnp-border: 1px solid var(--nt-outline-variant, var(--nt-text-variant));
+}
+
+html.wxnp-base-paper {
+  --wxnp-bg: var(--nt-surface-container-low, var(--nt-surface));
+  --wxnp-border: 1px solid var(--nt-outline-variant, var(--nt-text-variant));
+}
+
+html.wxnp-base-glass {
+  --wxnp-bg: color-mix(in srgb, var(--nt-surface) var(--wxnp-glass-percent, 56%), transparent);
+  --wxnp-fg: var(--nt-text);
+  --wxnp-border: 1px solid color-mix(in srgb, var(--nt-outline-variant, var(--nt-text-variant)) 30%, transparent);
+  --wxnp-shadow: 0 4px 18px color-mix(in srgb, var(--nt-text) 16%, transparent);
+  --wxnp-blur: blur(var(--wxnp-glass-blur, 18px));
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: transparent; }
+
+.wxnp-card {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: var(--wxnp-radius);
+  background: var(--wxnp-bg); color: var(--wxnp-fg);
+  border: var(--wxnp-border);
+  box-shadow: var(--wxnp-shadow);
+  -webkit-backdrop-filter: var(--wxnp-blur);
+  backdrop-filter: var(--wxnp-blur);
+  font-family: var(--wxnp-font); font-size: .9em;
+}
+.wxnp-glyph { flex: none; width: 26px; height: 26px; display: inline-flex; }
+.wxnp-glyph svg { width: 100%; height: 100%; }
+/* One row: city · weather · temps on the left, update time pinned to the far right. */
+.wxnp-title {
+  font-weight: 600; min-width: 0; flex: 0 1 auto;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wxnp-time {
+  margin-left: auto; flex: 0 0 auto;
+  color: var(--nt-text-variant); font-size: .82em; white-space: nowrap;
+}

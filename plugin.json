@@ -1,0 +1,36 @@
+{
+  "name": { "zh": "天气", "en": "Weather" },
+  "description": {
+    "zh": "无需密钥的当前天气与一周预报，可同步到日历。",
+    "en": "Current weather and 7-day forecast, no API key needed."
+  },
+  "author": { "name": "zzf_allen" },
+  "version": "1.3.5",
+  "api": "1.3",
+  "categories": ["view", "integration"],
+  "icon": "icon.svg",
+  "screens": ["phone", "computer"],
+  "permissions": ["read", "write", "network", "location"],
+  "network": ["*"],
+  "network_reason": {
+    "zh": "默认向 Open-Meteo 查询城市坐标、实时天气、一周预报与空气质量（免费无需密钥）；点击“使用当前位置”时向 BigDataCloud 反查坐标对应的城市名；若你在设置里填写了自定义天气 API 地址，插件会改为访问你填写的域名。",
+    "en": "By default queries Open-Meteo for city lookup, current conditions, 7-day forecast and air quality (free, no key). When you tap “Use current location”, it asks BigDataCloud to resolve the coordinates to a city name. If you set a custom weather API URL, the plugin contacts that domain instead."
+  },
+  "pages": [
+    {
+      "id": "weather",
+      "title": { "zh": "天气", "en": "Weather" },
+      "icon": "icon.svg",
+      "file": "index.html"
+    }
+  ],
+  "panels": [
+    {
+      "id": "weather-next",
+      "at": "next",
+      "file": "next-panel.html"
+    }
+  ],
+  "settings": "settings.html",
+  "background": "background.html"
+}
