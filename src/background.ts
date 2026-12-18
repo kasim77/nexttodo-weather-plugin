@@ -41,7 +41,7 @@ async function tick(force = false): Promise<void> {
       // Sync off: ensure nothing is left behind from a previous mode.
       try {
         const { clearWeatherTasks } = await import("./model");
-        await clearWeatherTasks(settings);
+        await clearWeatherTasks();
       } catch (e) { console.error("[weather bg] cleanup failed:", e); }
     }
     await nt.storage.set(LAST_RUN_KEY, now);
