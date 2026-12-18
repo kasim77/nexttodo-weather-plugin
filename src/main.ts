@@ -169,7 +169,7 @@ function homeHtml(): string {
 
   let hint = "";
   if (settings.sync) {
-    hint = `<div class="wx-hint"><b>${t("日历同步已开启。", "Calendar sync is on.")}</b>${t("每天的天气会写成一条带日期的事项（图标＋气温范围）；在 NextTodo 给「", "Each day becomes a dated task (icon + temperature range). Enable “Mark on calendar” for the “")}${esc(settings.tagName)}${t("」标签开启“在月历标记”，格子即出现彩色圆点。", "” tag in NextTodo to show coloured dots on the month grid.")}</div>`;
+    hint = `<div class="wx-hint"><b>${t("日历同步已开启。", "Calendar sync is on.")}</b>${t("每天的天气是插件专属文件夹里的一条带日期事项（图标＋气温范围），只在日历显示；不会改动你自己的事项、文件夹或标签。", "Each day becomes one dated task (icon + temperature range) in the plugin's own folder, shown on the calendar only. Your own tasks, folders and tags are never touched.")}</div>`;
   }
 
   return shell(nowCard + week + hint);
@@ -269,16 +269,7 @@ function settingsHtml(): string {
         <div class="wx-set-main"><b>${t("生成日历", "Generate calendar")}</b><small>${t("开启则生成 7 天天气日程，关闭则删除全部天气日程", "On: create 7 days of weather tasks; off: remove all")}</small></div>
         <nt-switch data-act="toggle-sync" aria-label="${t("生成日历", "Generate calendar")}" ${s.sync ? "checked" : ""}></nt-switch>
       </div>
-      <div class="wx-field-pair">
-        <div class="wx-field">
-          <label>${t("事项文件夹", "Task folder")}</label>
-          <input id="wx-folder" type="text" value="${esc(s.folderName)}" />
-        </div>
-        <div class="wx-field">
-          <label>${t("日历标记标签", "Calendar-mark tag")}</label>
-          <input id="wx-tag" type="text" value="${esc(s.tagName)}" />
-        </div>
-      </div>
+      <div class="wx-note">${t("天气日程存放在插件专属文件夹（“天气”），只在日历显示、对你只读。不会使用或修改你自己建的文件夹和标签。", "Weather tasks live in the plugin's own folder (“天气”), calendar-only and read-only to you. Your own folders and tags are never used or modified.")}</div>
     </div>
 
     <div class="wx-note">${t("修改后自动保存。默认数据源 Open-Meteo 无需密钥；自定义地址按其返回的数据解析。", "Changes save automatically. Default source Open-Meteo needs no key; custom URLs are parsed from their response.")}</div>
@@ -290,11 +281,7 @@ function renderSettings(): void {
 }
 
 function readFields(): void {
-  const folderEl = document.querySelector<HTMLInputElement>("#wx-folder");
-  const tagEl = document.querySelector<HTMLInputElement>("#wx-tag");
   const apiEl = document.querySelector<HTMLInputElement>("#wx-api-url");
-  if (folderEl) draft.folderName = folderEl.value.trim() || DEFAULT_SETTINGS.folderName;
-  if (tagEl) draft.tagName = tagEl.value.trim() || DEFAULT_SETTINGS.tagName;
   if (apiEl) draft.apiUrl = apiEl.value.trim();
 }
 
@@ -310,7 +297,7 @@ async function persist(): Promise<void> {
       const data = await loadCache(settings) ?? await fetchWeather(settings).catch(() => null);
       if (data) { bundle = data; await syncDisplay(data, settings); }
     } else {
-      await clearWeatherTasks(settings);
+      await clearWeatherTasks();
     }
   } catch (e) { console.error("[weather] sync on change failed:", e); }
 }
@@ -389,7 +376,7 @@ function settingsClick(target: HTMLElement): void {
 app.addEventListener("change", (ev) => {
   if (!isSettings()) return;
   const el = ev.target as HTMLElement;
-  if (el.id !== "wx-folder" && el.id !== "wx-tag" && el.id !== "wx-api-url") return;
+  if (el.id !== "wx-api-url") return;
   void persist();
 });
 
